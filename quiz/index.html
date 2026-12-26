@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>بنك الأسئلة التفاعلي — تركيب الذرة والجدول الدوري</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --card: #ffffff;
+      --text: #162033;
+      --muted: #5a677d;
+      --accent: #0f766e;
+      --accent-soft: #e6f4f1;
+      --ok: #15803d;
+      --ok-soft: #dcfce7;
+      --err: #b91c1c;
+      --err-soft: #fee2e2;
+      --border: #dde4ee;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    header {
+      background: linear-gradient(135deg, #0f766e, #1d4ed8);
+      color: #fff;
+      padding: 24px 16px;
+      text-align: center;
+    }
+
+    header h1 { margin: 0 0 6px; font-size: 1.5rem; }
+    header p { margin: 0; opacity: 0.92; font-size: 0.95rem; }
+
+    .container {
+      max-width: 1180px;
+      margin: 20px auto 48px;
+      padding: 0 14px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      flex: 1 1 520px;
+    }
+
+    input[type="search"], select {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.92rem;
+      background: #fff;
+      color: var(--text);
+    }
+
+    input[type="search"] { flex: 1 1 220px; min-width: 180px; }
+
+    button {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+
+    button:hover { background: #f1f5f9; }
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    button.ok.active { background: var(--ok); color: #fff; border-color: var(--ok); }
+    button.err.active { background: var(--err); color: #fff; border-color: var(--err); }
+
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .pill {
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .pill.ok { background: var(--ok-soft); color: var(--ok); }
+    .pill.err { background: var(--err-soft); color: var(--err); }
+
+    .table-wrap {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 820px;
+    }
+
+    th, td {
+      padding: 12px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+      text-align: right;
+    }
+
+    th {
+      background: #eef3f9;
+      font-size: 0.88rem;
+      color: #334155;
+      position: sticky;
+      top: 0;
+    }
+
+    tr.row-ok { background: #f4fdf6; }
+    tr.row-err { background: #fff6f6; }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.78rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #eef2ff;
+      color: #3730a3;
+      white-space: nowrap;
+    }
+
+    .answer-box {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      font-size: 0.9rem;
+    }
+
+    .answer-box.hidden-ans {
+      color: transparent;
+      user-select: none;
+      background: #e2e8f0;
+      border-style: solid;
+    }
+
+    .row-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>بنك الأسئلة التفاعلي — تركيب الذرة والجدول الدوري</h1>
+    <p>عرض السؤال والنتيجة على السطر نفسه مع إخفاء/إظهار الإجابة وتقييم فوري</p>
+  </header>
+
+  <main class="container">
+    <section class="toolbar">
+      <div class="controls">
+        <input id="searchInput" type="search" placeholder="ابحث في الأسئلة أو الإجابات..." />
+        <select id="topicFilter">
+          <option value="all">كل المحاور</option>
+          <option value="تركيب الذرة">تركيب الذرة</option>
+          <option value="نماذج الذرة">نماذج الذرة</option>
+          <option value="النواة والحساب">النواة والحساب</option>
+          <option value="الجدول الدوري">الجدول الدوري</option>
+        </select>
+        <button class="primary" id="toggleAllBtn">إظهار كل النتائج</button>
+        <button id="resetBtn">إعادة ضبط</button>
+      </div>
+      <div class="stats">
+        <span class="pill" id="totalStat">الأسئلة: 0</span>
+        <span class="pill ok" id="okStat">صحيح: 0</span>
+        <span class="pill err" id="errStat">خطأ: 0</span>
+        <span class="pill" id="scoreStat">النسبة: 0%</span>
+      </div>
+    </section>
+
+    <section class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:52px">#</th>
+            <th style="width:130px">المحور</th>
+            <th>السؤال</th>
+            <th>النتيجة (الإجابة والتوضيح)</th>
+            <th style="width:225px">تحكم السطر</th>
+          </tr>
+        </thead>
+        <tbody id="qaBody"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    const QA_DATA = [
+      { topic: "تركيب الذرة", q: "ما المادة التي لا يمكن تجزئتها إلى مواد أصغر منها؟", a: "العنصر — مادة مكوّنة من نوع واحد من الذرات." },
+      { topic: "تركيب الذرة", q: "ما القطب الموجب الشحنة (المصعد) في أنبوب الأشعة؟", a: "الأنود — القطب الموجب في التجربة." },
+      { topic: "تركيب الذرة", q: "ما القطب السالب الشحنة (المهبط) في أنبوب الأشعة؟", a: "الكاثود — القطب السالب في التجربة." },
+      { topic: "تركيب الذرة", q: "ما الجسيم الموجب الشحنة الموجود داخل نواة الذرة؟", a: "البروتون — يحدّد العدد الذري ونوع العنصر." },
+      { topic: "تركيب الذرة", q: "ما الجسيم غير المشحون داخل النواة وكتلته قريبة من البروتون؟", a: "النيوترون — متعادل الشحنة كهربائيًا." },
+      { topic: "تركيب الذرة", q: "ما الجسيم سالب الشحنة الذي يتحرك في الفراغ حول النواة؟", a: "الإلكترون — كتلته أصغر بكثير من البروتون." },
+      { topic: "تركيب الذرة", q: "ما المنطقة المحيطة بالنواة والتي تحتوي الإلكترونات؟", a: "السحابة الإلكترونية — نموذج الذرة الحديث." },
+      { topic: "تركيب الذرة", q: "ما جسيمات ألفا من حيث التركيب والشحنة؟", a: "بروتونان ونيوترونان — شحنتها موجبة وتنطلق في التحلل." },
+      { topic: "تركيب الذرة", q: "ما جسيمات بيتا؟", a: "إلكترونات سريعة — تصدرها النواة خلال التحلل الإشعاعي." },
+      { topic: "تركيب الذرة", q: "ما المقصود بالتحلل الإشعاعي؟", a: "تحرير جسيمات وطاقة من نواة ذرة غير مستقرة." },
+      { topic: "تركيب الذرة", q: "ما المقصود بالتحول النووي؟", a: "تغيّر عنصر إلى عنصر آخر بفعل التحلل الإشعاعي." },
+      { topic: "تركيب الذرة", q: "ما تعريف عمر النصف؟", a: "الزمن اللازم لتحلل نصف كتلة عينة من نظير مشع." },
+      { topic: "تركيب الذرة", q: "ما العدد الذري؟", a: "عدد البروتونات في نواة الذرة." },
+      { topic: "تركيب الذرة", q: "ما العدد الكتلي؟", a: "مجموع البروتونات والنيوترونات في نواة الذرة." },
+      { topic: "تركيب الذرة", q: "ما النظائر؟", a: "ذرات العنصر نفسه تختلف في عدد النيوترونات." },
+      { topic: "نماذج الذرة", q: "هل أجرى الفلاسفة القدماء تجارب لإثبات تصوراتهم للذرة؟", a: "لا (غير موافق) — اعتمدت آراؤهم على الجدل والبرهان." },
+      { topic: "نماذج الذرة", q: "بماذا يختلف النموذج النووي عن نموذج الكرة المصمتة؟", a: "تركّز الكتلة والشحنة الموجبة في نواة صغيرة مقابل كرة صلبة موحدة." },
+      { topic: "نماذج الذرة", q: "كم عدد الإلكترونات في ذرة متعادلة تحوي 49 بروتونًا؟", a: "49 إلكترونًا — لتساوي الشحنة الموجبة والسالبة." },
+      { topic: "نماذج الذرة", q: "لماذا لم تؤثر إلكترونات الذهب في مسار جسيمات ألفا؟", a: "لأن كتلتها صغيرة جدًا مقارنة بجسيمات ألفا." },
+      { topic: "نماذج الذرة", q: "كيف أثبت طومسون أن الشعاع جسيمات مشحونة وليس ضوءًا؟", a: "انحراف الشعاع بالمغناطيس — فهو سيل من جسيمات سالبة." },
+      { topic: "نماذج الذرة", q: "ما الذي استنتجه رذرفورد من تجربة صفيحة الذهب؟", a: "معظم الذرة فراغ والكتلة والشحنة الموجبة في نواة صغيرة." },
+      { topic: "نماذج الذرة", q: "ما إسهام ديموقريطس ودالتون في تصور الذرة؟", a: "الذرة أساس المادة — ولكل عنصر ذرات متماثلة." },
+      { topic: "النواة والحساب", q: "كيف تحسب عدد النيوترونات في نظير عنصر؟", a: "العدد الكتلي − العدد الذري." },
+      { topic: "النواة والحساب", q: "قارن بين تحلل ألفا وتحلل بيتا في النواة.", a: "ألفا تقلل الذري 2 والكتلي 4؛ بيتا تزيد الذري 1 (نيوترون → بروتون + إلكترون)." },
+      { topic: "النواة والحساب", q: "هل لجميع العناصر عمر نصف؟", a: "لا — لأن بعض النظائر مستقرة ولا تتحلل إشعاعيًا." },
+      { topic: "النواة والحساب", q: "ما أهمية النظائر المشعة في الطب؟", a: "تصوير وتشخيص المواضع المصابة أثناء تتبع تحللها." },
+      { topic: "النواة والحساب", q: "عينة 25 جم مقابل 50 جم من نظير في الساعة الأولى؛ أيهما تفقد أكثر؟", a: "العينة 50 جم تفقد ضعف ما تفقده 25 جم — التناسب مع الكتلة." },
+      { topic: "النواة والحساب", q: "كيف يساعد التأريخ الكربوني على تقدير عمر بقايا الكائنات؟", a: "مقارنة نسبة الكربون-14 المتبقية بمستواها الأصلي وفق عمر النصف." },
+      { topic: "النواة والحساب", q: "ما العدد الكتلي للناتج عند تحلل راديوم-226 بجسيم ألفا؟", a: "222 — لأن 226 − 4 = 222." },
+      { topic: "النواة والحساب", q: "نظير الزئبق عدده الكتلي 201 وعدده الذري 80؛ كم نيوترونًا فيه؟", a: "121 نيوترونًا — لأن 201 − 80 = 121." },
+      { topic: "النواة والحساب", q: "نظير عمر نصفه سنتان؛ كم يتبقى بعد 4 سنوات؟", a: "الربع (1/4) — فترتا عمر نصف (1/2 ثم 1/4)." },
+      { topic: "النواة والحساب", q: "نظير عمر نصفه دقيقة واحدة وكتلته 100 جم؛ كم يتبقى بعد 3 فترات؟", a: "12.5 جم — 100 ← 50 ← 25 ← 12.5." },
+      { topic: "النواة والحساب", q: "بورون-11 وعدده الذري 5؛ ما تركيبه؟", a: "5 بروتونات، 5 إلكترونات، 6 نيوترونات — 11 − 5 = 6." },
+      { topic: "الجدول الدوري", q: "ما الفرق بين الدورة والمجموعة؟", a: "الدورة صف أفقي؛ المجموعة عمود رأسي بخصائص متشابهة." },
+      { topic: "الجدول الدوري", q: "ما مجموعات العناصر الممثلة؟", a: "المجموعتان 1 و2 والمجموعات 13–18." },
+      { topic: "الجدول الدوري", q: "ما مجموعات العناصر الانتقالية؟", a: "المجموعات 3–12 — جميعها فلزات." },
+      { topic: "الجدول الدوري", q: "ما الفلزات القلوية والقلوية الأرضية؟", a: "المجموعة 1 (قلوية)؛ المجموعة 2 (قلوية أرضية)." },
+      { topic: "الجدول الدوري", q: "ما الهالوجينات والغازات النبيلة؟", a: "المجموعة 17 (هالوجينات)؛ المجموعة 18 (نبيلة، خاملة نسبيًا)." },
+      { topic: "الجدول الدوري", q: "ما اللانثانيدات والأكتينيدات؟", a: "لانثانيدات (سيريوم–لوتيتيوم)؛ أكتينيدات (ثوريوم–لورنسيوم، جميعها مشعة)." },
+      { topic: "الجدول الدوري", q: "ما العناصر المصنّعة وكيف تُنتج؟", a: "عناصر مخبرية غير طبيعية — تُنتج بدمج نواتين في مسرعات الجسيمات." },
+      { topic: "الجدول الدوري", q: "ما العامل المحفز (المساعد)؟", a: "مادة تزيد سرعة التفاعل دون أن تتغير." },
+      { topic: "الجدول الدوري", q: "رتب التوصيل الكهربائي والحراري من الأعلى إلى الأقل.", a: "الفلزات ← أشباه الفلزات ← اللافلزات." },
+      { topic: "الجدول الدوري", q: "ما نمط الحجم الذري في الجدول الدوري؟", a: "يزداد نزولًا في المجموعة، ويقل يسارًا إلى يمين في الدورة." },
+      { topic: "الجدول الدوري", q: "لماذا يُحفظ الزئبق بعيدًا عن مجاري المياه؟", a: "لأنه سام ويضر بالكائنات المائية." },
+      { topic: "الجدول الدوري", q: "ما النسب المئوية في مثال العناصر الممثلة (32 صلب، 1 سائل، 11 غاز = 44)؟", a: "صلب ≈ 73%، سائل ≈ 2%، غاز ≈ 25%." }
+    ];
+
+    const STORAGE_KEY = "atom_quiz_state_v1";
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    let showAll = false;
+
+    const qaBody = document.getElementById("qaBody");
+    const searchInput = document.getElementById("searchInput");
+    const topicFilter = document.getElementById("topicFilter");
+    const toggleAllBtn = document.getElementById("toggleAllBtn");
+    const resetBtn = document.getElementById("resetBtn");
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function updateStats(visibleCount) {
+      let ok = 0, err = 0;
+      QA_DATA.forEach((_, i) => {
+        if (state[i]?.status === "ok") ok++;
+        if (state[i]?.status === "err") err++;
+      });
+      const answered = ok + err;
+      const pct = answered ? Math.round((ok / answered) * 100) : 0;
+
+      document.getElementById("totalStat").textContent = `المعروض: ${visibleCount} / ${QA_DATA.length}`;
+      document.getElementById("okStat").textContent = `صحيح: ${ok}`;
+      document.getElementById("errStat").textContent = `خطأ: ${err}`;
+      document.getElementById("scoreStat").textContent = `النسبة: ${pct}%`;
+    }
+
+    function render() {
+      const qTerm = searchInput.value.trim().toLowerCase();
+      const topic = topicFilter.value;
+      qaBody.innerHTML = "";
+
+      let visible = 0;
+      QA_DATA.forEach((item, idx) => {
+        const matchTopic = topic === "all" || item.topic === topic;
+        const matchText = !qTerm || item.q.toLowerCase().includes(qTerm) || item.a.toLowerCase().includes(qTerm);
+        if (!matchTopic || !matchText) return;
+        visible++;
+
+        const s = state[idx] || { revealed: false, status: null };
+        const revealed = showAll || s.revealed;
+
+        const tr = document.createElement("tr");
+        if (s.status === "ok") tr.classList.add("row-ok");
+        if (s.status === "err") tr.classList.add("row-err");
+
+        tr.innerHTML = `
+          <td>${idx + 1}</td>
+          <td><span class="badge">${item.topic}</span></td>
+          <td>${item.q}</td>
+          <td><span class="answer-box ${revealed ? "" : "hidden-ans"}">${item.a}</span></td>
+          <td>
+            <div class="row-actions">
+              <button data-act="toggle" data-idx="${idx}">${revealed ? "إخفاء" : "النتيجة"}</button>
+              <button class="ok ${s.status === "ok" ? "active" : ""}" data-act="ok" data-idx="${idx}">صح</button>
+              <button class="err ${s.status === "err" ? "active" : ""}" data-act="err" data-idx="${idx}">خطأ</button>
+            </div>
+          </td>
+        `;
+        qaBody.appendChild(tr);
+      });
+
+      toggleAllBtn.textContent = showAll ? "إخفاء كل النتائج" : "إظهار كل النتائج";
+      updateStats(visible);
+    }
+
+    qaBody.addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      const idx = Number(btn.dataset.idx);
+      const act = btn.dataset.act;
+      state[idx] = state[idx] || { revealed: false, status: null };
+
+      if (act === "toggle") {
+        state[idx].revealed = !state[idx].revealed;
+      } else if (act === "ok") {
+        state[idx].status = state[idx].status === "ok" ? null : "ok";
+        state[idx].revealed = true;
+      } else if (act === "err") {
+        state[idx].status = state[idx].status === "err" ? null : "err";
+        state[idx].revealed = true;
+      }
+
+      saveState();
+      render();
+    });
+
+    toggleAllBtn.addEventListener("click", () => {
+      showAll = !showAll;
+      render();
+    });
+
+    resetBtn.addEventListener("click", () => {
+      state = {};
+      showAll = false;
+      saveState();
+      render();
+    });
+
+    searchInput.addEventListener("input", render);
+    topicFilter.addEventListener("change", render);
+
+    render();
+  </script>
+</body>
+</html>
